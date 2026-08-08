@@ -99,6 +99,8 @@ async function streamReply(message) {
           bubble.innerHTML = payload.html;
           historyField.value = payload.history;
           scrollToBottom();
+        } else if (type === "error") {
+          throw new Error(payload.text || "Something went wrong.");
         }
       }
     }

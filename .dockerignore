@@ -1,0 +1,11 @@
+.venv
+.env
+.git
+.gitignore
+.claude
+__pycache__
+*.pyc
+docs
+*.csv
+*.md
+.DS_Store

@@ -5,6 +5,7 @@ from pgvector import Vector
 import psycopg
 import pypdf
 import tiktoken
+import io
 import os
 
 EMBEDDING_MODEL = "text-embedding-3-small"
@@ -45,9 +46,13 @@ def embed(texts: list[str]) -> list[list[float]]:
 
 
 def connect() -> psycopg.Connection:
+    # DATABASE_URL is authoritative for the DB name. On Railway, DATABASE_URL is
+    # injected by the Postgres plugin and DATABASE_NAME is unset — forcing a
+    # default here would override the URL's dbname and fail to connect. psycopg
+    # treats `dbname=None` as "use the conninfo value".
     conninfo = os.getenv("DATABASE_URL", "host=localhost user=rager password=demorager")
-    dbname = os.getenv("DATABASE_NAME", "rager")
-    return psycopg.connect(conninfo=conninfo, dbname=dbname, autocommit=True)
+    dbname = os.getenv("DATABASE_NAME")
+    return psycopg.connect(conninfo=conninfo, dbname=dbname or None, autocommit=True)
 
 
 def get_connection() -> psycopg.Connection:
@@ -60,7 +65,9 @@ def get_connection() -> psycopg.Connection:
 
 def init_vector_db(conn: psycopg.Connection):
     conn.execute('CREATE EXTENSION IF NOT EXISTS vector')
-    conn.execute('CREATE TABLE IF NOT EXISTS documents (id bigserial PRIMARY KEY, name text NOT NULL, content text, embedding vector(1536))')
+    conn.execute('CREATE TABLE IF NOT EXISTS documents (id bigserial PRIMARY KEY, name text NOT NULL, content text, embedding vector(1536), created_at timestamptz NOT NULL DEFAULT now())')
+    # Backfill the column on pre-existing tables (first-run or older installs).
+    conn.execute("ALTER TABLE documents ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now()")
     conn.execute("CREATE INDEX IF NOT EXISTS documents_content_gin ON documents USING GIN (to_tsvector('english', content))")
     register_vector(conn)
 
@@ -88,6 +95,19 @@ def read_documents(document_paths: list[str], is_pdf: bool) -> list[dict[str, st
             with open(path, 'r') as f:
                 documents.append({"name": os.path.basename(path), "content": f.read()})
     return documents
+
+
+def extract_document(name: str, data: bytes) -> str:
+    """Extract searchable text from an uploaded file's bytes (PDF or plain text).
+
+    Mirrors ``read_documents`` but operates on raw bytes (the upload route has no
+    on-disk file to read). PDFs are parsed with pypdf; everything else is read as
+    UTF-8 text. Chunking + embedding happen later in ``ingest``.
+    """
+    if name.lower().endswith(".pdf"):
+        reader = pypdf.PdfReader(io.BytesIO(data))
+        return "\n".join(page.extract_text() or "" for page in reader.pages)
+    return data.decode("utf-8", errors="replace")
 
 
 def main():
