@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rager</title>
+  <link rel="stylesheet" href="/static/index.css">
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="mark" aria-hidden="true">R</div>
+      <div>
+        <h1>Rager</h1>
+        <p>Ask about the ingested filings, reports, or run a quick financial calculation.</p>
+      </div>
+    </header>
+
+    <main id="chat" role="log" aria-live="polite" aria-label="Conversation">
+      <div id="empty-state">
+        <p class="lead">What do you want to dig into?</p>
+        <div class="suggestions">
+          <button type="button" class="suggestion">What was revenue growth last quarter?</button>
+          <button type="button" class="suggestion">Summarize the risk factors.</button>
+          <button type="button" class="suggestion">Compound $25,000 at 7% for 10 years.</button>
+        </div>
+      </div>
+    </main>
+
+    <form id="chat-form">
+      <input type="hidden" name="history" id="history-field" value="[]">
+      <input type="text" name="message" placeholder="Ask a question…" autocomplete="off" required>
+      <button type="submit" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M4 12h13M11 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </form>
+  </div>
+
+  <script src="/static/index.js"></script>
+</body>
+</html>
