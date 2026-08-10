@@ -4,13 +4,14 @@ import zipfile
 from typing import Literal
 
 import matplotlib
+
 # Non-interactive backend: tool calls run in a worker thread (FastAPI/anyio),
 # and matplotlib's default GUI backend can only run on the main thread.
 matplotlib.use("Agg")
 
-import requests
 import matplotlib.pyplot as plt
 import pandas as pd
+import requests
 import statsmodels.api as sm
 import yfinance as yf
 
@@ -18,14 +19,15 @@ import yfinance as yf
 class AnalytixError(Exception):
     """Custom exception for Analytix errors."""
 
-def calculate_compound_interest(principal: float, rate: float, time: float, frequency: int) -> tuple[float, AnalytixError | None]:
+
+def calculate_compound_interest(
+    principal: float, rate: float, time: float, frequency: int
+) -> tuple[float, AnalytixError | None]:
     """Calculate compound interest given principal, rate, time, and frequency."""
     if frequency <= 0:
         return 0, AnalytixError("Frequency must be a positive integer.")
     amount = principal * (1 + rate / frequency) ** (frequency * time)
     return amount, None
-
-
 
 
 # Downloads and processes the latest fama-french research factors for FF3
@@ -45,10 +47,10 @@ def download_ff_factors(interval: Literal["daily", "weekly"] = "daily") -> str:
         res.raise_for_status()
         factors_zip = zipfile.ZipFile(io.BytesIO(res.content))
         with factors_zip.open(f"F-F_Research_Data_Factors_{interval}.csv") as f:
-            lines = f.read().decode("utf-8").splitlines()        
+            lines = f.read().decode("utf-8").splitlines()
     except requests.HTTPError as e:
         raise AnalytixError(f"Failed to download Fama-French factors: {e}")
-    
+
     # The raw file has a description preamble, a header row with no name
     # for the date column, and a trailing copyright disclaimer after the
     # data. Strip the preamble/disclaimer and label the date column.
@@ -65,7 +67,10 @@ def download_ff_factors(interval: Literal["daily", "weekly"] = "daily") -> str:
 
 
 def calculate_factors(
-    ticker: str, start_date: str, end_date: str, interval: Literal["daily", "weekly"] = "daily"
+    ticker: str,
+    start_date: str,
+    end_date: str,
+    interval: Literal["daily", "weekly"] = "daily",
 ):
     """
     Calculate the FF3 factors for a stock in a given period using OLS regression.
@@ -82,7 +87,9 @@ def calculate_factors(
         # below). Snap to the preceding Monday so the bins land on ISO
         # calendar weeks regardless of what start_date was requested.
         start_ts = pd.Timestamp(start_date)
-        start_date = (start_ts - pd.Timedelta(days=start_ts.weekday())).strftime("%Y-%m-%d")
+        start_date = (start_ts - pd.Timedelta(days=start_ts.weekday())).strftime(
+            "%Y-%m-%d"
+        )
 
     stock = yf.download(
         ticker,
@@ -136,6 +143,7 @@ def calculate_factors(
     res = model.fit()
     return res
 
+
 # returns a buffer containing the factor plot for a given stock ticker and date range
 def factor_plot(
     ticker,
@@ -155,4 +163,3 @@ def factor_plot(
     buf.seek(0)
     plt.close(fig)
     return buf
-    

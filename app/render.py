@@ -21,13 +21,32 @@ _md.enable("table")
 _md.enable("strikethrough")
 
 ALLOWED_TAGS = [
-    "p", "br", "hr",
-    "strong", "em", "del", "code", "pre",
-    "ul", "ol", "li",
+    "p",
+    "br",
+    "hr",
+    "strong",
+    "em",
+    "del",
+    "code",
+    "pre",
+    "ul",
+    "ol",
+    "li",
     "blockquote",
-    "h1", "h2", "h3", "h4", "h5", "h6",
-    "table", "thead", "tbody", "tr", "th", "td",
-    "a", "span",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+    "a",
+    "span",
 ]
 
 ALLOWED_ATTRIBUTES = {

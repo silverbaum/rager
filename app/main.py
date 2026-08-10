@@ -1,16 +1,17 @@
-from fastapi import FastAPI, Request, Form, UploadFile, File
-from fastapi.responses import HTMLResponse, StreamingResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from dotenv import load_dotenv
-from markupsafe import Markup
 import json
 import logging
 import os
 import secrets
 
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
+
 from app.agent.agent import run_agent_stream
-from app.agent.tools.ingest import connect, init_vector_db, ingest, extract_document
+from app.agent.tools.ingest import connect, extract_document, ingest, init_vector_db
 from app.render import render_markdown
 
 load_dotenv()
@@ -67,10 +68,13 @@ def chat(message: str = Form(...), history: str = Form("[]")):
                             '<img class="chart" src="data:image/png;base64,{}" '
                             'alt="Factor exposure chart for {}">'
                         ).format(image["data"], image["ticker"])
-                    yield _sse("done", {
-                        "html": html,
-                        "history": json.dumps(event["history"]),
-                    })
+                    yield _sse(
+                        "done",
+                        {
+                            "html": html,
+                            "history": json.dumps(event["history"]),
+                        },
+                    )
                 else:
                     yield _sse(event["type"], {"text": event["text"]})
         except Exception:

@@ -31,10 +31,10 @@ def download_ff_factors(interval: Literal["daily", "weekly"] = "daily") -> str:
         res.raise_for_status()
         factors_zip = zipfile.ZipFile(io.BytesIO(res.content))
         with factors_zip.open(f"F-F_Research_Data_Factors_{interval}.csv") as f:
-            lines = f.read().decode("utf-8").splitlines()        
+            lines = f.read().decode("utf-8").splitlines()
     except requests.HTTPError as e:
         raise AnalytixError(f"Failed to download Fama-French factors: {e}")
-    
+
     # The raw file has a description preamble, a header row with no name
     # for the date column, and a trailing copyright disclaimer after the
     # data. Strip the preamble/disclaimer and label the date column.
@@ -51,7 +51,10 @@ def download_ff_factors(interval: Literal["daily", "weekly"] = "daily") -> str:
 
 
 def calculate_factors(
-    ticker: str, start_date: str, end_date: str, interval: Literal["daily", "weekly"] = "daily"
+    ticker: str,
+    start_date: str,
+    end_date: str,
+    interval: Literal["daily", "weekly"] = "daily",
 ):
     """
     Calculate the FF3 factors for a stock in a given period using OLS regression.
@@ -99,6 +102,7 @@ def calculate_factors(
     model = sm.OLS(Y, X)
     res = model.fit()
     return res
+
 
 def factor_plot(ticker, start_date="2024-01-01", end_date="2026-07-01"):
     results = calculate_factors(ticker, start_date, end_date)

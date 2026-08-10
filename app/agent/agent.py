@@ -1,16 +1,18 @@
 import base64
+import json
+import logging
+import os
+from collections.abc import Iterator
 from functools import lru_cache
-from typing import Iterator, Literal, cast
+from typing import Literal, cast
+
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam, ChatCompletionToolParam
-import json
-import os
 
+from app.agent.tools.finance import calculate_compound_interest
 from app.agent.tools.ingest import get_connection
 from app.agent.tools.search import search
-from app.agent.tools.finance import calculate_compound_interest
 
-import logging
 
 @lru_cache
 def get_client() -> OpenAI:
@@ -19,10 +21,10 @@ def get_client() -> OpenAI:
 
 MODEL = os.getenv("OPENAI_MODEL", "gpt-5-mini")
 
-SYSTEM_PROMPT = """You are Finagent, a financial research assistant. 
+SYSTEM_PROMPT = """You are Finagent, a financial research assistant.
 You answer questions mainly related to personal finance and use the search_documents tool to find relevant passages in the ingested document set (filings, studies, reports, transcripts, etc.). Ground your answers in the retrieved passages and cite the document name you drew from using in-text citations and a bibliography at the end. If the documents don't contain the answer, say so instead of guessing.
 You are a helpful and accurate assistant. If you don't know the answer, say you don't know. Do not make up answers. If the user asks for your opinion, tell the user that you are an AI and do not have opinions. If the user asks for financial advice, tell the user that you are not a financial advisor and cannot give financial advice.
-You have access to financial calculators, such as a compount interest calculator, and a factor regression calculator. If the user asks you to perform a calculation, use the appropriate calculator and show your work. If the user asks you to perform a factor regression analysis on a stock, use only the factor regression calculator and return."""
+You have access to financial calculators, such as a compound interest calculator, and a factor regression calculator. If the user asks you to perform a calculation, use the appropriate calculator and show your work. If the user asks you to perform a factor regression analysis on a stock, use only the factor regression calculator and return."""
 
 TOOLS: list[ChatCompletionToolParam] = [
     {
@@ -78,7 +80,7 @@ TOOLS: list[ChatCompletionToolParam] = [
             },
         },
     },
-        {
+    {
         "type": "function",
         "function": {
             "name": "factor_plot",
@@ -115,7 +117,10 @@ def search_documents_tool(conn, query: str) -> str:
     logging.info(f"search_documents_tool: query={query}, results={results}")
     return json.dumps(results)
 
-def calculate_compound_interest_tool(_conn, principal: float, rate: float, time: float, frequency: float) -> str:
+
+def calculate_compound_interest_tool(
+    _conn, principal: float, rate: float, time: float, frequency: float
+) -> str:
     result, err = calculate_compound_interest(
         principal=principal,
         rate=rate,
@@ -123,18 +128,29 @@ def calculate_compound_interest_tool(_conn, principal: float, rate: float, time:
         frequency=int(frequency),
     )
     if err is not None:
-        logging.error(f"calculate_compound_interest_tool: principal={principal}, rate={rate}, time={time}, frequency={frequency}, error={err}")
+        logging.error(
+            f"calculate_compound_interest_tool: principal={principal}, rate={rate}, time={time}, frequency={frequency}, error={err}"
+        )
         return json.dumps({"error": str(err)})
-    logging.info(f"calculate_compound_interest_tool: principal={principal}, rate={rate}, time={time}, frequency={frequency}, result={result}")
+    logging.info(
+        f"calculate_compound_interest_tool: principal={principal}, rate={rate}, time={time}, frequency={frequency}, result={result}"
+    )
     return json.dumps({"result": result})
 
+
 def factor_plot_tool(
-    _conn, ticker: str, start_date: str, end_date: str, interval: Literal["daily", "weekly"] = "daily"
+    _conn,
+    ticker: str,
+    start_date: str,
+    end_date: str,
+    interval: Literal["daily", "weekly"] = "daily",
 ) -> str:
     from app.agent.tools.finance import factor_plot
+
     buf = factor_plot(ticker, start_date, end_date, interval)
     encoded_image = base64.b64encode(buf.getvalue()).decode("utf-8")
     return json.dumps({"ticker": ticker, "image": encoded_image})
+
 
 TOOL_IMPLEMENTATIONS = {
     "search_documents": search_documents_tool,
@@ -143,7 +159,9 @@ TOOL_IMPLEMENTATIONS = {
 }
 
 
-def run_agent_stream(message: str, history: list[dict] | None = None, max_steps: int = 5) -> Iterator[dict]:
+def run_agent_stream(
+    message: str, history: list[dict] | None = None, max_steps: int = 5
+) -> Iterator[dict]:
     """Run one turn of the agent loop, yielding events as the reply streams.
 
     Yields `{"type": "token", "text": ...}` for each content delta,
@@ -181,7 +199,9 @@ def run_agent_stream(message: str, history: list[dict] | None = None, max_steps:
                     content_parts.append(delta.content)
                     yield {"type": "token", "text": delta.content}
                 for tc_delta in delta.tool_calls or []:
-                    tc = tool_calls.setdefault(tc_delta.index, {"id": "", "name": "", "arguments": ""})
+                    tc = tool_calls.setdefault(
+                        tc_delta.index, {"id": "", "name": "", "arguments": ""}
+                    )
                     if tc_delta.id:
                         tc["id"] = tc_delta.id
                     if tc_delta.function and tc_delta.function.name:
@@ -202,36 +222,53 @@ def run_agent_stream(message: str, history: list[dict] | None = None, max_steps:
                 return
 
             ordered_calls = [tool_calls[i] for i in sorted(tool_calls)]
-            messages.append({
-                "role": "assistant",
-                "content": full_content or None,
-                "tool_calls": [
-                    {
-                        "id": tc["id"],
-                        "type": "function",
-                        "function": {"name": tc["name"], "arguments": tc["arguments"]},
-                    }
-                    for tc in ordered_calls
-                ],
-            })
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": full_content or None,
+                    "tool_calls": [
+                        {
+                            "id": tc["id"],
+                            "type": "function",
+                            "function": {
+                                "name": tc["name"],
+                                "arguments": tc["arguments"],
+                            },
+                        }
+                        for tc in ordered_calls
+                    ],
+                }
+            )
 
             for tc in ordered_calls:
                 arguments = json.loads(tc["arguments"])
                 if tc["name"] == "search_documents":
-                    yield {"type": "status", "text": f"Searching for “{arguments.get('query', '')}”…"}
+                    yield {
+                        "type": "status",
+                        "text": f"Searching for “{arguments.get('query', '')}”…",
+                    }
                 elif tc["name"] == "factor_plot":
-                    yield {"type": "status", "text": f"Running factor regression for {arguments.get('ticker', '')}…"}
+                    yield {
+                        "type": "status",
+                        "text": f"Running factor regression for {arguments.get('ticker', '')}…",
+                    }
                 implementation = TOOL_IMPLEMENTATIONS[tc["name"]]
                 result = implementation(conn, **arguments)
                 if tc["name"] == "factor_plot":
                     parsed = json.loads(result)
                     images.append({"ticker": parsed["ticker"], "data": parsed["image"]})
-                    result = json.dumps({"status": f"Factor exposure chart generated for {parsed['ticker']}."})
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": tc["id"],
-                    "content": result,
-                })
+                    result = json.dumps(
+                        {
+                            "status": f"Factor exposure chart generated for {parsed['ticker']}."
+                        }
+                    )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc["id"],
+                        "content": result,
+                    }
+                )
 
         yield {
             "type": "done",

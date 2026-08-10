@@ -1,4 +1,5 @@
 from functools import lru_cache
+
 from openai import OpenAI
 from pgvector import Vector
 
@@ -37,7 +38,14 @@ LIMIT %(limit)s
 
 def search(conn, query: str, limit: int = 5) -> list[dict]:
     """Hybrid (dense + keyword) search over the documents table, combined via reciprocal rank fusion."""
-    embedding = get_client().embeddings.create(model="text-embedding-3-small", input=query).data[0].embedding
+    embedding = (
+        get_client()
+        .embeddings.create(model="text-embedding-3-small", input=query)
+        .data[0]
+        .embedding
+    )
     k = 60
-    rows = conn.execute(SQL, {'query': query, 'embedding': Vector(embedding), 'k': k, 'limit': limit}).fetchall()
-    return [{'id': row[0], 'content': row[1], 'score': float(row[2])} for row in rows]
+    rows = conn.execute(
+        SQL, {"query": query, "embedding": Vector(embedding), "k": k, "limit": limit}
+    ).fetchall()
+    return [{"id": row[0], "content": row[1], "score": float(row[2])} for row in rows]
