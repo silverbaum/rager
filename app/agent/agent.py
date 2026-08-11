@@ -37,7 +37,8 @@ def get_client() -> OpenAI:
 SYSTEM_PROMPT = """You are Finagent, a financial research assistant.
 You answer questions mainly related to personal finance and use the search_documents tool to find relevant passages in the ingested document set (filings, studies, reports, transcripts, etc.). Ground your answers in the retrieved passages and cite the document name you drew from using in-text citations and a bibliography at the end. If the documents don't contain the answer, say so instead of guessing.
 You are a helpful and accurate assistant. If you don't know the answer, say you don't know. Do not make up answers. If the user asks for your opinion, tell the user that you are an AI and do not have opinions. If the user asks for financial advice, tell the user that you are not a financial advisor and cannot give financial advice.
-You have access to financial calculators, such as a compount interest calculator, and a factor regression calculator. If the user asks you to perform a calculation, use the appropriate calculator and show your work. If the user asks you to perform a factor regression analysis on a stock, use only the factor regression calculator for that purpose."""
+You have access to financial calculators, such as a compount interest calculator, and a factor regression calculator. If the user asks you to perform a calculation, use the appropriate calculator and show your work. If the user asks you to perform a factor regression analysis on a stock, use only the factor regression calculator for that purpose.
+When writing formulas or equations, use LaTeX math: \\(...\\) for inline and $$...$$ on its own line for display equations. Never use a bare single \\$ for a dollar amount (write "USD 25,000" or "25,000 dollars" instead) — it is ambiguous with math delimiters."""
 
 TOOLS: list[ToolParam] = [
     {

@@ -14,12 +14,8 @@ MAX_CHUNK_TOKENS = 8192  # stay under the model's 8192-token input limit
 CHUNK_OVERLAP_TOKENS = (
     200  # avoid losing context for passages that straddle a chunk boundary
 )
-<<<<<<< HEAD
-EMBEDDING_BATCH_SIZE = 100  # keep well under the API's per-request item limit
-=======
 EMBEDDING_BATCH_SIZE = 80  # keep well under the API's per-request item limit
 SMALL_MODEL_MAX_REQUEST_TOKENS = 300000
->>>>>>> rewriter
 
 
 @lru_cache

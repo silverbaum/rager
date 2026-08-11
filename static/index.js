@@ -97,6 +97,12 @@ async function streamReply(message) {
           finished = true;
           bubble.className = "message assistant markdown";
           bubble.innerHTML = payload.html;
+          renderMathInElement(bubble, {
+            delimiters: [
+              { left: "\\[", right: "\\]", display: true },
+              { left: "\\(", right: "\\)", display: false },
+            ],
+          });
           historyField.value = payload.history;
           scrollToBottom();
         } else if (type === "error") {

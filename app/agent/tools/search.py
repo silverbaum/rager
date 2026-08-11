@@ -97,13 +97,6 @@ def search(conn, query: str, limit: int = 4, force: bool = False) -> list[dict]:
         .data[0]
         .embedding
     )
-<<<<<<< HEAD
-    k = 60
-    rows = conn.execute(
-        SQL, {"query": query, "embedding": Vector(embedding), "k": k, "limit": limit}
-    ).fetchall()
-    return [{"id": row[0], "content": row[1], "score": float(row[2])} for row in rows]
-=======
     k = 50
     rows = conn.execute(
         SQL, {"query": query, "embedding": Vector(embedding), "k": k, "limit": limit}
@@ -119,4 +112,3 @@ def search(conn, query: str, limit: int = 4, force: bool = False) -> list[dict]:
         if new_query:
             return search(conn, new_query, limit, True)
     return results
->>>>>>> rewriter

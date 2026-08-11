@@ -266,6 +266,21 @@ header p {
   border: 1px solid var(--line);
 }
 
+/* KaTeX typesets these in place; block formulas can run wider than the
+   bubble, so scroll them horizontally rather than the page. */
+.markdown .math-block {
+  display: block;
+  overflow-x: auto;
+  margin: 0.6rem 0;
+}
+
+.markdown .math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+}
+
 /* Citation markers ([1, 13]) — the provenance signal in a RAG answer. */
 .citation {
   padding: 0.05em 0.3em;
