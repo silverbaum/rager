@@ -16,11 +16,6 @@ from app.render import render_markdown
 
 load_dotenv()
 
-# Railway (and most container hosts) capture stdout/stderr as the log stream —
-# there's no file to tail. Without an explicit handler, the root logger has
-# none attached and defaults to WARNING, so plain logging.info() calls (e.g.
-# in app/agent/agent.py) are silently dropped and even uncaught exceptions
-# may not surface. Configure once, here, before anything else logs.
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
