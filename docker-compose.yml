@@ -1,0 +1,49 @@
+# Local/self-hosted stack: the Rager app plus a pgvector-enabled Postgres.
+# Secrets come from .env (gitignored); DATABASE_URL is set here, not there —
+# inside the network the DB is reachable as `db`, not localhost.
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      # Overrides any DATABASE_URL in .env: `db` is the compose service name.
+      DATABASE_URL: postgresql://rager:${POSTGRES_PASSWORD:-demorager}@db:5432/rager
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in .env}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # Unset ⇒ the /docs upload form stays disabled (store is read-only).
+      UPLOAD_PASSWORD: ${UPLOAD_PASSWORD:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      db:
+        # The app bootstraps its schema lazily on the first /docs visit, so it
+        # only needs Postgres to be accepting connections by then — but waiting
+        # for healthy keeps the first request from erroring on a cold start.
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    # pgvector's image is stock Postgres with the `vector` extension available;
+    # init_vector_db() still runs CREATE EXTENSION on first use.
+    image: pgvector/pgvector:pg17
+    # Published so the `rager-ingest` CLI can run from the host against this DB:
+    #   DATABASE_URL=postgresql://rager:demorager@localhost:5432/rager uv run rager-ingest f.pdf --pdf
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: rager
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-demorager}
+      POSTGRES_DB: rager
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rager -d rager"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  pgdata:
