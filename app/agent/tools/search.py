@@ -60,7 +60,7 @@ class QueryRewriterOutput(BaseModel):
 def check_result_relevance(search_results, query: str) -> SearchResultsRelevance | None:
     """Check if the search results are relevant to the query."""
     res = get_client().responses.parse(
-        model="inclusionai/ling-2.6-flash" if IS_OPENROUTER else "gpt-5.6-luna",
+        model="tencent/hy4-flash" if IS_OPENROUTER else "gpt-6.1-terra",
         instructions="You are an agent that evaluates the relevance of search results to a given query.",
         text_format=SearchResultsRelevance,
         input=[
@@ -75,7 +75,7 @@ def check_result_relevance(search_results, query: str) -> SearchResultsRelevance
 
 def rewrite_query(query) -> str | None:
     rewriter = get_client().responses.parse(
-        model="openai/gpt-oss-120b" if IS_OPENROUTER else "gpt-5.6-luna",
+        model="openai/gpt-oss-120b" if IS_OPENROUTER else "gpt-6.1-terra",
         instructions="""You are an agent that rewrites search queries to improve search relevance.
         Given a query, you should rewrite it to be more specific and clear, while maintaining the original intent.
         Avoid changing the meaning of the query. Expand abbreviations and clarify jargon or ambiguous terms.
@@ -106,7 +106,7 @@ def search(conn, query: str, limit: int = 4, force: bool = False) -> list[dict]:
     ]
     # rel_check = check_result_relevance([result["content"] for result in results], query)
     if (
-        not force and results[0]["score"] < 0.1
+        not force and results[0]["score"] < 0.03
     ):  # If the top result has a low score, rewrite the query and search again
         new_query = rewrite_query(query)
         if new_query:

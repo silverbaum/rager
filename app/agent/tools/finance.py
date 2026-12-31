@@ -61,7 +61,7 @@ def download_ff_factors(interval: Literal["daily", "weekly"] = "daily") -> str:
 
     filename = f"F-F_Research_Data_Factors_{interval}_{pd.Timestamp.now().strftime('%Y%m%d')}.csv"
     with open(filename, "w") as f:
-        f.write("\n".join(data_lines) + "\n")
+        _ = f.write("\n".join(data_lines) + "\n")
 
     return filename
 
